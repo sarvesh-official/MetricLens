@@ -53,7 +53,7 @@ async function buildWeeklyReport() {
     };
   } catch (err) {
     console.error("Failed to build weekly report:", err.message);
-    return { text: `Weekly report failed: ${err.message}` };
+    return { text: "Weekly report is temporarily unavailable. Please try again later." };
   }
 }
 

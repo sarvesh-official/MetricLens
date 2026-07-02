@@ -42,7 +42,7 @@ async function buildDailyReport() {
     };
   } catch (err) {
     console.error("Failed to build daily report:", err.message);
-    return { text: `Daily report failed for ${dateStr}: ${err.message}` };
+    return { text: `Daily report for ${dateStr} is temporarily unavailable. Please try again later.` };
   }
 }
 

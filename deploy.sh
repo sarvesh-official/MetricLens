@@ -41,8 +41,8 @@ if [ ! -f "$SSH_KEY" ]; then
   exit 1
 fi
 
-SSH_CMD="ssh -i $SSH_KEY -o StrictHostKeyChecking=no $EC2_USER@$EC2_IP"
-SCP_CMD="scp -i $SSH_KEY -o StrictHostKeyChecking=no"
+SSH_CMD="ssh -i $SSH_KEY -o StrictHostKeyChecking=accept-new $EC2_USER@$EC2_IP"
+SCP_CMD="scp -i $SSH_KEY -o StrictHostKeyChecking=accept-new"
 
 echo "========================================="
 echo "  Deploying to EC2: $EC2_IP"

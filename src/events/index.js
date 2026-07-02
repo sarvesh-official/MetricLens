@@ -1,15 +1,28 @@
 const { fetchAndFormat } = require("../codex/formatter");
 const { runCodex, isCodexAvailable } = require("../codex/runner");
 
+const MAX_INPUT_LENGTH = 500;
+
+function sanitizeUserInput(text) {
+  return text
+    .replace(/<@[A-Z0-9]+>/g, "")
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "")
+    .trim()
+    .slice(0, MAX_INPUT_LENGTH);
+}
+
 function registerEvents(app) {
   app.event("app_mention", async ({ event, client, say }) => {
-    const text = event.text.replace(/<@[A-Z0-9]+>/g, "").trim();
+    const text = sanitizeUserInput(event.text || "");
+    if (!text) return;
     await handleMessage(text, event.channel, client, say);
   });
 
   app.event("message", async ({ event, client, say }) => {
     if (event.channel_type !== "im" || event.bot_id) return;
-    await handleMessage(event.text || "", event.channel, client, say);
+    const text = sanitizeUserInput(event.text || "");
+    if (!text) return;
+    await handleMessage(text, event.channel, client, say);
   });
 }
 
@@ -67,7 +80,7 @@ async function handleMessage(text, channel, client, say) {
 
     try {
       const response = await runCodex(
-        `The user asked: "${text}". ` +
+        `The user asked: ${JSON.stringify(text)}. ` +
           "Query PostHog to answer this question. " +
           "Provide a clear, data-backed answer."
       );
@@ -79,7 +92,7 @@ async function handleMessage(text, channel, client, say) {
       await replaceLoading(client, channel, loading, slackFormatted);
     } catch (err) {
       console.error("Codex error:", err.message);
-      await replaceLoading(client, channel, loading, `Sorry, I couldn't process that: ${err.message}`);
+      await replaceLoading(client, channel, loading, "Sorry, I couldn't process that request. Please try again or use a simpler query.");
     }
   } else {
     await say(

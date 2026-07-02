@@ -1,7 +1,8 @@
-const { exec } = require("child_process");
+const { execFile } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
+const crypto = require("crypto");
 
 /**
  * Two-step approach for reliable, human-friendly reports:
@@ -40,20 +41,31 @@ async function fetchAndFormat(queryCommand, context) {
   }
 }
 
+const ALLOWED_COMMANDS = new Set([
+  "retention", "trends", "compare-weeks", "active-users", "features",
+  "onboarding", "churned", "churned-details", "full-report", "error-sessions",
+  "top-pages", "users-by-country", "users-by-device", "chat-engagement", "help",
+]);
+
 /**
  * Run our query tool and return the JSON output as a string.
  */
 function runQueryTool(command) {
   return new Promise((resolve, reject) => {
-    exec(
-      `node src/tools/query.js ${command}`,
+    if (!ALLOWED_COMMANDS.has(command)) {
+      reject(new Error(`Unknown query command: ${command}`));
+      return;
+    }
+
+    execFile(
+      process.execPath,
+      [path.join(PROJECT_ROOT, "src/tools/query.js"), command],
       { cwd: PROJECT_ROOT, timeout: 30000 },
       (error, stdout) => {
         if (error) {
           reject(new Error(`Query tool failed: ${error.message}`));
           return;
         }
-        // Remove the dotenv log line from output
         const clean = stdout
           .split("\n")
           .filter((line) => !line.includes("[dotenv"))
@@ -71,8 +83,9 @@ function runQueryTool(command) {
  */
 function formatWithCodex(rawData, context) {
   return new Promise((resolve, reject) => {
-    const outputFile = path.join(os.tmpdir(), `codex-fmt-${Date.now()}.txt`);
-    const promptFile = path.join(os.tmpdir(), `codex-fmt-prompt-${Date.now()}.txt`);
+    const id = crypto.randomBytes(8).toString("hex");
+    const outputFile = path.join(os.tmpdir(), `codex-fmt-${id}.txt`);
+    const promptFile = path.join(os.tmpdir(), `codex-fmt-prompt-${id}.txt`);
 
     const prompt = `You are formatting a ${context} for a Slack channel.
 
@@ -92,7 +105,7 @@ Write a clear, human-friendly summary of this data for a Slack message. Follow t
 - Do NOT include raw JSON
 - Do NOT ask any questions — just write the summary`;
 
-    fs.writeFileSync(promptFile, prompt);
+    fs.writeFileSync(promptFile, prompt, { mode: 0o600 });
 
     const cmd = `cat "${promptFile}" | codex exec -s danger-full-access --skip-git-repo-check -o "${outputFile}" -`;
 
