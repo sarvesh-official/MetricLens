@@ -77,4 +77,4 @@ function formatTrends(data) {
     .join("\n");
 }
 
-module.exports = { buildDailyReport };
+module.exports = { buildDailyReport, formatRetention, formatTrends };

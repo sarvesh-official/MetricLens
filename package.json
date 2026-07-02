@@ -4,7 +4,8 @@
   "main": "src/app.js",
   "scripts": {
     "start": "node src/app.js",
-    "dev": "node --watch src/app.js"
+    "dev": "node --watch src/app.js",
+    "test": "jest --coverage"
   },
   "description": "Slack bot that fetches PostHog retention metrics and sends daily/weekly reports",
   "dependencies": {
@@ -12,5 +13,8 @@
     "axios": "^1.13.6",
     "dotenv": "^17.3.1",
     "node-cron": "^4.2.1"
+  },
+  "devDependencies": {
+    "jest": "^30.4.2"
   }
 }

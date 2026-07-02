@@ -207,4 +207,4 @@ async function replaceLoading(client, channel, loading, content) {
   }
 }
 
-module.exports = { registerEvents };
+module.exports = { registerEvents, pickLoadingText, handleMessage, replaceLoading };

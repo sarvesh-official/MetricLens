@@ -101,4 +101,4 @@ function avgRetention(data) {
   return rates.reduce((a, b) => a + b, 0) / rates.length;
 }
 
-module.exports = { buildWeeklyReport };
+module.exports = { buildWeeklyReport, buildComparison, buildRetentionComparison, avgRetention };
