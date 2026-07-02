@@ -17,8 +17,14 @@ const projectId = process.env.POSTHOG_PROJECT_ID;
  * Instead, PostHog uses POST /api/projects/:id/query/ with a query object.
  */
 async function runQuery(query) {
-  const res = await posthog.post(`/projects/${projectId}/query/`, { query });
-  return res.data;
+  try {
+    const res = await posthog.post(`/projects/${projectId}/query/`, { query });
+    return res.data;
+  } catch (err) {
+    const status = err.response?.status;
+    const detail = err.response?.data?.detail || err.response?.data?.message || err.message;
+    throw new Error(`PostHog query failed (${query.kind || "unknown"}, HTTP ${status || "N/A"}): ${detail}`);
+  }
 }
 
 /**
@@ -74,13 +80,19 @@ async function hogql(sql) {
  * Returns recordings with console error counts and replay URLs.
  */
 async function getRecordings(email, limit = 5) {
-  const res = await posthog.get(`/projects/${projectId}/session_recordings/`, {
-    params: {
-      limit,
-      person_uuid: undefined, // we'll filter by email via the API
-    },
-  });
-  return res.data;
+  try {
+    const res = await posthog.get(`/projects/${projectId}/session_recordings/`, {
+      params: {
+        limit,
+        person_uuid: undefined, // we'll filter by email via the API
+      },
+    });
+    return res.data;
+  } catch (err) {
+    const status = err.response?.status;
+    const detail = err.response?.data?.detail || err.response?.data?.message || err.message;
+    throw new Error(`PostHog session recordings fetch failed (HTTP ${status || "N/A"}): ${detail}`);
+  }
 }
 
 /**

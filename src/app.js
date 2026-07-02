@@ -21,9 +21,14 @@ registerEvents(app);
 
 // Start the app
 (async () => {
-  await app.start();
-  console.log("⚡ Bot is running in Socket Mode!");
+  try {
+    await app.start();
+    console.log("⚡ Bot is running in Socket Mode!");
 
-  // Start scheduled daily/weekly reports
-  startCronJobs(app);
+    // Start scheduled daily/weekly reports
+    startCronJobs(app);
+  } catch (err) {
+    console.error("Fatal: failed to start the Slack app:", err);
+    process.exit(1);
+  }
 })();

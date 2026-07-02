@@ -111,7 +111,9 @@ Write a clear, human-friendly summary of this data for a Slack message. Follow t
         if (fs.existsSync(promptFile)) {
           fs.unlinkSync(promptFile);
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn("Codex formatter temp file cleanup failed:", e.message);
+      }
 
       if (error && !output) {
         reject(new Error(`Codex format failed: ${error.message}`));
