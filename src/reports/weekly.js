@@ -1,15 +1,13 @@
 const { getTrends, getRetention } = require("../posthog/client");
-const { formatDate, startOfWeek, endOfWeek, weeksAgo } = require("../utils/dates");
+const { getWeekRanges } = require("../utils/dates");
+const { avgRetention } = require("../utils/retention");
 
 /**
  * Build weekly comparison report.
  * Compares this week vs last week for retention and event trends.
  */
 async function buildWeeklyReport() {
-  const thisWeekStart = formatDate(weeksAgo(1, startOfWeek));
-  const thisWeekEnd = formatDate(weeksAgo(1, endOfWeek));
-  const lastWeekStart = formatDate(weeksAgo(2, startOfWeek));
-  const lastWeekEnd = formatDate(weeksAgo(2, endOfWeek));
+  const { thisWeekStart, thisWeekEnd, lastWeekStart, lastWeekEnd } = getWeekRanges();
 
   try {
     const [thisWeekTrends, lastWeekTrends, thisWeekRetention, lastWeekRetention] =
@@ -84,21 +82,6 @@ function buildRetentionComparison(thisWeek, lastWeek) {
   const arrow = diff > 0 ? "up" : diff < 0 ? "down" : "flat";
 
   return `• Avg Day-1 retention: *${thisAvg.toFixed(1)}%* (${arrow} ${diff}pp vs last week's ${lastAvg.toFixed(1)}%)`;
-}
-
-function avgRetention(data) {
-  if (!data?.results?.length) return 0;
-
-  const rates = data.results
-    .map((cohort) => {
-      const total = cohort.values?.[0]?.count || 0;
-      const retained = cohort.values?.[1]?.count || 0;
-      return total > 0 ? (retained / total) * 100 : null;
-    })
-    .filter((r) => r !== null);
-
-  if (rates.length === 0) return 0;
-  return rates.reduce((a, b) => a + b, 0) / rates.length;
 }
 
 module.exports = { buildWeeklyReport };

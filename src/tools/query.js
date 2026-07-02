@@ -25,7 +25,9 @@ require("dotenv").config();
 
 const { getRetention, getTrends, hogql, replayUrl } = require("../posthog/client");
 const axios = require("axios");
-const { formatDate, yesterday, startOfWeek, endOfWeek, weeksAgo } = require("../utils/dates");
+const { formatDate, yesterday, weeksAgo, getWeekRanges } = require("../utils/dates");
+const { avgRetention, parseCohort } = require("../utils/retention");
+const { friendlyName } = require("../utils/formatting");
 
 const args = process.argv.slice(2);
 const command = args[0];
@@ -77,19 +79,8 @@ async function cmdRetention() {
   const to = getArg("--to", formatDate(yesterday()));
 
   const data = await getRetention(from, to);
-  const cohorts = (data.results || []).map((c) => {
-    const total = c.values?.[0]?.count || 0;
-    const retained = c.values?.[1]?.count || 0;
-    return {
-      date: (c.date || "").split("T")[0],
-      new_users: total,
-      returned_next_day: retained,
-      day1_retention_pct: total > 0 ? +((retained / total) * 100).toFixed(1) : 0,
-    };
-  });
-
-  const rates = cohorts.filter((c) => c.new_users > 0).map((c) => c.day1_retention_pct);
-  const avg = rates.length ? +(rates.reduce((a, b) => a + b, 0) / rates.length).toFixed(1) : 0;
+  const cohorts = (data.results || []).map(parseCohort);
+  const avg = avgRetention(data);
 
   output({ command: "retention", from, to, cohorts, average_day1_retention_pct: avg });
 }
@@ -111,10 +102,7 @@ async function cmdTrends() {
 
 // ─── compare-weeks ───────────────────────────────────────────
 async function cmdCompareWeeks() {
-  const thisWeekStart = formatDate(weeksAgo(1, startOfWeek));
-  const thisWeekEnd = formatDate(weeksAgo(1, endOfWeek));
-  const lastWeekStart = formatDate(weeksAgo(2, startOfWeek));
-  const lastWeekEnd = formatDate(weeksAgo(2, endOfWeek));
+  const { thisWeekStart, thisWeekEnd, lastWeekStart, lastWeekEnd } = getWeekRanges();
 
   const [thisRet, lastRet, thisTrends, lastTrends] = await Promise.all([
     getRetention(thisWeekStart, thisWeekEnd),
@@ -393,12 +381,7 @@ async function cmdFullReport() {
   ]);
 
   const active = activeData.results?.[0] || [0, 0, 0];
-  const retCohorts = (retData.results || []).map((c) => {
-    const total = c.values?.[0]?.count || 0;
-    const retained = c.values?.[1]?.count || 0;
-    return total > 0 ? (retained / total) * 100 : null;
-  }).filter((r) => r !== null);
-  const avgRet = retCohorts.length ? +(retCohorts.reduce((a, b) => a + b, 0) / retCohorts.length).toFixed(1) : 0;
+  const avgRet = avgRetention(retData);
   const features = (featData.results || []).map((r) => ({ feature: friendlyName(r[0]), count: r[1], users: r[2] }));
   const onb = onbData.results?.[0] || [0, 0, 0, 0];
   const churn = churnData.results?.[0] || [0, 0];
@@ -533,34 +516,6 @@ async function cmdChatEngagement() {
 }
 
 // ─── helpers ─────────────────────────────────────────────────
-
-function avgRetention(data) {
-  const rates = (data.results || [])
-    .map((c) => {
-      const total = c.values?.[0]?.count || 0;
-      const retained = c.values?.[1]?.count || 0;
-      return total > 0 ? (retained / total) * 100 : null;
-    })
-    .filter((r) => r !== null);
-  return rates.length ? +(rates.reduce((a, b) => a + b, 0) / rates.length).toFixed(1) : 0;
-}
-
-function friendlyName(event) {
-  const map = {
-    chat_message_sent: "Chat Messages",
-    chat_session_started: "Chat Sessions Started",
-    chat_session_ended: "Chat Sessions Ended",
-    feature_canvas_opened: "Canvas Opened",
-    feature_image_uploaded: "Image Uploads",
-    feature_pdf_uploaded: "PDF Uploads",
-    feature_voice_used: "Voice Feature",
-    lesson_accessed: "Lessons Viewed",
-    lesson_unlocked: "Lessons Unlocked",
-    live_consult_ondemand_started: "Live Consultations",
-    credits_deducted: "Credits Used",
-  };
-  return map[event] || event;
-}
 
 function output(data) {
   console.log(JSON.stringify(data, null, 2));

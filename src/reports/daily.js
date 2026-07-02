@@ -1,5 +1,6 @@
 const { getRetention, getTrends } = require("../posthog/client");
 const { formatDate, yesterday } = require("../utils/dates");
+const { parseCohort } = require("../utils/retention");
 
 /**
  * Build the daily report message.
@@ -47,7 +48,6 @@ async function buildDailyReport() {
 }
 
 function formatRetention(data) {
-  // Query API uses "results" (not "result")
   if (!data?.results || data.results.length === 0) {
     return "_No retention data available_";
   }
@@ -55,11 +55,9 @@ function formatRetention(data) {
   return data.results
     .slice(0, 5)
     .map((cohort) => {
-      const total = cohort.values?.[0]?.count || 0;
-      const retained = cohort.values?.[1]?.count || 0;
-      const pct = total > 0 ? ((retained / total) * 100).toFixed(1) : "0.0";
-      const dateLabel = cohort.date ? cohort.date.split("T")[0] : cohort.label;
-      return `• ${dateLabel}: ${total} users, ${pct}% returned next day`;
+      const { date, new_users, day1_retention_pct } = parseCohort(cohort);
+      const dateLabel = date || cohort.label;
+      return `• ${dateLabel}: ${new_users} users, ${day1_retention_pct}% returned next day`;
     })
     .join("\n");
 }

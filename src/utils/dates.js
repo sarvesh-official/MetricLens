@@ -36,4 +36,20 @@ function weeksAgo(n, transformFn) {
   return transformFn ? transformFn(d) : d;
 }
 
-module.exports = { formatDate, yesterday, startOfWeek, endOfWeek, weeksAgo };
+/**
+ * Get formatted date ranges for "this week" and "last week".
+ * Used by compare-weeks and weekly report to avoid duplicating
+ * the same 4-variable date calculation.
+ *
+ * @returns {{ thisWeekStart: string, thisWeekEnd: string, lastWeekStart: string, lastWeekEnd: string }}
+ */
+function getWeekRanges() {
+  return {
+    thisWeekStart: formatDate(weeksAgo(1, startOfWeek)),
+    thisWeekEnd: formatDate(weeksAgo(1, endOfWeek)),
+    lastWeekStart: formatDate(weeksAgo(2, startOfWeek)),
+    lastWeekEnd: formatDate(weeksAgo(2, endOfWeek)),
+  };
+}
+
+module.exports = { formatDate, yesterday, startOfWeek, endOfWeek, weeksAgo, getWeekRanges };

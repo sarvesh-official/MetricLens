@@ -1,4 +1,4 @@
-const { fetchAndFormat } = require("../codex/formatter");
+const { parseCommandArgs, executeReport } = require("../utils/slack");
 
 /**
  * Register all slash commands.
@@ -83,7 +83,7 @@ function registerCommands(app) {
   app.command("/report", async ({ command, ack, respond, client }) => {
     await ack();
 
-    const parts = (command.text || "").trim().toLowerCase().split(/\s+/);
+    const parts = parseCommandArgs(command.text);
     const isShared = parts.includes("share");
 
     // Determine which report to run
@@ -104,59 +104,21 @@ function registerCommands(app) {
       label = "Chat Engagement Report";
     }
 
-    if (isShared) {
-      const loading = await client.chat.postMessage({
-        token: process.env.SLACK_BOT_TOKEN,
-        channel: command.channel_id,
-        text: `Generating ${label.toLowerCase()}...`,
-      });
-
-      const { text } = await fetchAndFormat(queryCmd, label);
-
-      await client.chat.update({
-        token: process.env.SLACK_BOT_TOKEN,
-        channel: command.channel_id,
-        ts: loading.ts,
-        text,
-      });
-    } else {
-      await respond(`Generating ${label.toLowerCase()}...`);
-      const { text } = await fetchAndFormat(queryCmd, label);
-      await respond({ text, replace_original: true });
-    }
+    await executeReport({ queryCmd, label, isShared, client, channelId: command.channel_id, respond });
   });
 
   // ─── /metrics ────────────────────────────────────────────
   app.command("/metrics", async ({ command, ack, respond, client }) => {
     await ack();
 
-    const parts = (command.text || "").trim().toLowerCase().split(/\s+/);
+    const parts = parseCommandArgs(command.text);
     const isWeekly = parts.includes("weekly");
     const isShared = parts.includes("share");
 
     const queryCmd = isWeekly ? "compare-weeks" : "retention";
     const label = isWeekly ? "Weekly Comparison Report" : "Daily Retention Report";
 
-    if (isShared) {
-      const loading = await client.chat.postMessage({
-        token: process.env.SLACK_BOT_TOKEN,
-        channel: command.channel_id,
-        text: `Generating ${isWeekly ? "weekly" : "daily"} report...`,
-      });
-
-      const { text } = await fetchAndFormat(queryCmd, label);
-
-      await client.chat.update({
-        token: process.env.SLACK_BOT_TOKEN,
-        channel: command.channel_id,
-        ts: loading.ts,
-        text,
-      });
-    } else {
-      await respond(`Generating ${isWeekly ? "weekly" : "daily"} report...`);
-      const { text } = await fetchAndFormat(queryCmd, label);
-      await respond({ text, replace_original: true });
-    }
+    await executeReport({ queryCmd, label, isShared, client, channelId: command.channel_id, respond });
   });
 }
 
