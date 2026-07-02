@@ -588,7 +588,18 @@ Commands:
   `.trim());
 }
 
-main().catch((err) => {
-  console.error("Error:", err.message);
-  process.exit(1);
-});
+// Only run CLI when executed directly (not when required by tests)
+if (require.main === module) {
+  main().catch((err) => {
+    console.error("Error:", err.message);
+    process.exit(1);
+  });
+}
+
+module.exports = {
+  getArg, avgRetention, friendlyName, output, printHelp, main,
+  cmdRetention, cmdTrends, cmdCompareWeeks, cmdActiveUsers,
+  cmdFeatures, cmdOnboarding, cmdChurned, cmdChurnedDetails,
+  cmdFullReport, cmdErrorSessions, cmdTopPages, cmdUsersByCountry,
+  cmdUsersByDevice, cmdChatEngagement,
+};

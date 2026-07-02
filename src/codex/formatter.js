@@ -173,4 +173,4 @@ function buildFallbackSummary(rawData, context) {
   }
 }
 
-module.exports = { fetchAndFormat };
+module.exports = { fetchAndFormat, buildFallbackSummary, runQueryTool, formatWithCodex };
