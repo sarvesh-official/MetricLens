@@ -2,6 +2,7 @@ const { exec } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
+const crypto = require("crypto");
 
 /**
  * Run Codex CLI with a prompt and return its response.
@@ -21,7 +22,8 @@ const PROJECT_ROOT = path.resolve(__dirname, "../..");
 
 function runCodex(prompt) {
   return new Promise((resolve, reject) => {
-    const outputFile = path.join(os.tmpdir(), `codex-response-${Date.now()}.txt`);
+    const id = crypto.randomBytes(8).toString("hex");
+    const outputFile = path.join(os.tmpdir(), `codex-response-${id}.txt`);
 
     // Read system prompt from file
     const systemPromptFile = path.join(__dirname, "system-prompt.txt");
@@ -35,8 +37,8 @@ function runCodex(prompt) {
     const fullPrompt = `${systemPrompt}\n\n${dateInfo}\n\nUser's Slack message: "${prompt}"\n\nRun the appropriate query tool now and summarize the results.`;
 
     // Write prompt to a temp file to avoid shell escaping issues
-    const promptFile = path.join(os.tmpdir(), `codex-prompt-${Date.now()}.txt`);
-    fs.writeFileSync(promptFile, fullPrompt);
+    const promptFile = path.join(os.tmpdir(), `codex-prompt-${id}.txt`);
+    fs.writeFileSync(promptFile, fullPrompt, { mode: 0o600 });
 
     // Use -C to set working directory to our project root
     // -s danger-full-access = allows network access (needed for PostHog API calls)

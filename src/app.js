@@ -1,5 +1,21 @@
 require("dotenv").config();
 
+const REQUIRED_ENV = [
+  "SLACK_BOT_TOKEN",
+  "SLACK_SIGNING_SECRET",
+  "SLACK_APP_TOKEN",
+  "POSTHOG_API_KEY",
+  "POSTHOG_PROJECT_ID",
+  "POSTHOG_HOST",
+];
+
+const missing = REQUIRED_ENV.filter((key) => !process.env[key]);
+if (missing.length > 0) {
+  console.error(`Missing required environment variables: ${missing.join(", ")}`);
+  console.error("Copy .env.example to .env and fill in the values.");
+  process.exit(1);
+}
+
 const { App } = require("@slack/bolt");
 const { registerCommands } = require("./commands");
 const { registerEvents } = require("./events");

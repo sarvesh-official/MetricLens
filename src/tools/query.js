@@ -35,6 +35,18 @@ function getArg(name, fallback) {
   return idx !== -1 && args[idx + 1] ? args[idx + 1] : fallback;
 }
 
+function sanitizeInt(value, fallback, min = 1, max = 1000) {
+  const n = parseInt(value, 10);
+  if (isNaN(n) || n < min || n > max) return fallback;
+  return n;
+}
+
+function sanitizeDaysAgo(value, fallback) {
+  const n = parseInt(value, 10);
+  if (isNaN(n) || n < 1 || n > 365) return fallback;
+  return String(n);
+}
+
 async function main() {
   switch (command) {
     case "retention":
@@ -263,9 +275,9 @@ async function cmdChurned() {
 
 // ─── churned-details ─────────────────────────────────────────
 async function cmdChurnedDetails() {
-  const limit = parseInt(getArg("--limit", "20"), 10);
-  const from = getArg("--from", "14");  // days ago for "active" period
-  const to = getArg("--to", "7");       // days ago for "gone" period
+  const limit = sanitizeInt(getArg("--limit", "20"), 20, 1, 100);
+  const from = sanitizeDaysAgo(getArg("--from", "14"), "14");
+  const to = sanitizeDaysAgo(getArg("--to", "7"), "7");
 
   // Get churned users with their last session ID for replay links
   const data = await hogql(`
@@ -313,7 +325,7 @@ async function cmdChurnedDetails() {
 
 // ─── error-sessions ──────────────────────────────────────────
 async function cmdErrorSessions() {
-  const limit = parseInt(getArg("--limit", "10"), 10);
+  const limit = sanitizeInt(getArg("--limit", "10"), 10, 1, 50);
   const host = process.env.POSTHOG_HOST;
   const key = process.env.POSTHOG_API_KEY;
   const pid = process.env.POSTHOG_PROJECT_ID;
@@ -424,7 +436,7 @@ async function cmdFullReport() {
 
 // ─── top-pages ───────────────────────────────────────────────
 async function cmdTopPages() {
-  const limit = parseInt(getArg("--limit", "10"), 10);
+  const limit = sanitizeInt(getArg("--limit", "10"), 10, 1, 50);
 
   const data = await hogql(`
     SELECT

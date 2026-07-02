@@ -24,11 +24,11 @@ if (-not (Test-Path $SSH_KEY)) {
 }
 
 function Run-SSH($command) {
-    ssh -i $SSH_KEY -o StrictHostKeyChecking=no "$EC2_USER@$EC2_IP" $command
+    ssh -i $SSH_KEY -o StrictHostKeyChecking=accept-new "$EC2_USER@$EC2_IP" $command
 }
 
 function Run-SCP($local, $remote) {
-    scp -i $SSH_KEY -o StrictHostKeyChecking=no $local "${EC2_USER}@${EC2_IP}:${remote}"
+    scp -i $SSH_KEY -o StrictHostKeyChecking=accept-new $local "${EC2_USER}@${EC2_IP}:${remote}"
 }
 
 Write-Host ""
