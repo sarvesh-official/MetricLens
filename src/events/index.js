@@ -1,5 +1,6 @@
 const { fetchAndFormat } = require("../codex/formatter");
 const { runCodex, isCodexAvailable } = require("../codex/runner");
+const { markdownToSlack } = require("../utils/formatting");
 
 function registerEvents(app) {
   app.event("app_mention", async ({ event, client, say }) => {
@@ -72,9 +73,7 @@ async function handleMessage(text, channel, client, say) {
           "Provide a clear, data-backed answer."
       );
 
-      const slackFormatted = response
-        .replace(/\*\*(.+?)\*\*/g, "*$1*")
-        .replace(/^#+\s*/gm, "");
+      const slackFormatted = markdownToSlack(response);
 
       await replaceLoading(client, channel, loading, slackFormatted);
     } catch (err) {

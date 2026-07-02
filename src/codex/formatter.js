@@ -2,6 +2,7 @@ const { exec } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
+const { markdownToSlack } = require("../utils/formatting");
 
 /**
  * Two-step approach for reliable, human-friendly reports:
@@ -125,12 +126,7 @@ Write a clear, human-friendly summary of this data for a Slack message. Follow t
         return;
       }
 
-      // Clean up markdown → Slack formatting
-      const slackFormatted = output
-        .replace(/\*\*(.+?)\*\*/g, "*$1*")
-        .replace(/^#+\s*/gm, "");
-
-      resolve(slackFormatted);
+      resolve(markdownToSlack(output));
     });
   });
 }
