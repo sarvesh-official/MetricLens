@@ -319,10 +319,17 @@ async function cmdErrorSessions() {
   const pid = process.env.POSTHOG_PROJECT_ID;
 
   // Fetch recent session recordings (API doesn't support sorting by error count)
-  const res = await axios.get(`${host}/api/projects/${pid}/session_recordings/`, {
-    headers: { Authorization: `Bearer ${key}` },
-    params: { limit: 50 },
-  });
+  let res;
+  try {
+    res = await axios.get(`${host}/api/projects/${pid}/session_recordings/`, {
+      headers: { Authorization: `Bearer ${key}` },
+      params: { limit: 50 },
+    });
+  } catch (err) {
+    const status = err.response?.status;
+    const detail = err.response?.data?.detail || err.response?.data?.message || err.message;
+    throw new Error(`PostHog session recordings fetch failed (HTTP ${status || "N/A"}): ${detail}`);
+  }
 
   const sessions = (res.data.results || [])
     .filter((r) => r.console_error_count > 0)

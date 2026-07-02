@@ -47,15 +47,25 @@ async function handleMessage(text, channel, client, say) {
 
   if (/^(daily|today|yesterday)$/i.test(lower) || lower === "daily report") {
     const loading = await postLoading(client, channel, "Generating daily report");
-    const { text: report } = await fetchAndFormat("retention", "Daily Retention Report");
-    await replaceLoading(client, channel, loading, report);
+    try {
+      const { text: report } = await fetchAndFormat("retention", "Daily Retention Report");
+      await replaceLoading(client, channel, loading, report);
+    } catch (err) {
+      console.error("Daily report via mention/DM failed:", err);
+      await replaceLoading(client, channel, loading, `Sorry, the daily report failed: ${err.message}`);
+    }
     return;
   }
 
   if (/^(weekly|week)$/i.test(lower) || lower === "weekly report") {
     const loading = await postLoading(client, channel, "Generating weekly report");
-    const { text: report } = await fetchAndFormat("compare-weeks", "Weekly Comparison Report");
-    await replaceLoading(client, channel, loading, report);
+    try {
+      const { text: report } = await fetchAndFormat("compare-weeks", "Weekly Comparison Report");
+      await replaceLoading(client, channel, loading, report);
+    } catch (err) {
+      console.error("Weekly report via mention/DM failed:", err);
+      await replaceLoading(client, channel, loading, `Sorry, the weekly report failed: ${err.message}`);
+    }
     return;
   }
 
@@ -163,7 +173,7 @@ async function postLoading(client, channel, baseText) {
         text: `${baseText}${dotStr}`,
       });
     } catch (e) {
-      // Ignore update errors during animation
+      console.warn("Loading animation update failed:", e.message);
     }
   }, 2000);
 

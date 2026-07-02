@@ -104,25 +104,35 @@ function registerCommands(app) {
       label = "Chat Engagement Report";
     }
 
-    if (isShared) {
-      const loading = await client.chat.postMessage({
-        token: process.env.SLACK_BOT_TOKEN,
-        channel: command.channel_id,
-        text: `Generating ${label.toLowerCase()}...`,
-      });
+    try {
+      if (isShared) {
+        const loading = await client.chat.postMessage({
+          token: process.env.SLACK_BOT_TOKEN,
+          channel: command.channel_id,
+          text: `Generating ${label.toLowerCase()}...`,
+        });
 
-      const { text } = await fetchAndFormat(queryCmd, label);
+        const { text } = await fetchAndFormat(queryCmd, label);
 
-      await client.chat.update({
-        token: process.env.SLACK_BOT_TOKEN,
-        channel: command.channel_id,
-        ts: loading.ts,
-        text,
-      });
-    } else {
-      await respond(`Generating ${label.toLowerCase()}...`);
-      const { text } = await fetchAndFormat(queryCmd, label);
-      await respond({ text, replace_original: true });
+        await client.chat.update({
+          token: process.env.SLACK_BOT_TOKEN,
+          channel: command.channel_id,
+          ts: loading.ts,
+          text,
+        });
+      } else {
+        await respond(`Generating ${label.toLowerCase()}...`);
+        const { text } = await fetchAndFormat(queryCmd, label);
+        await respond({ text, replace_original: true });
+      }
+    } catch (err) {
+      console.error(`/report command failed (${queryCmd}):`, err);
+      const errorMsg = `Sorry, the ${label.toLowerCase()} failed: ${err.message}`;
+      try {
+        await respond({ text: errorMsg, replace_original: true });
+      } catch (respondErr) {
+        console.error("Failed to send error response for /report:", respondErr.message);
+      }
     }
   });
 
@@ -137,25 +147,35 @@ function registerCommands(app) {
     const queryCmd = isWeekly ? "compare-weeks" : "retention";
     const label = isWeekly ? "Weekly Comparison Report" : "Daily Retention Report";
 
-    if (isShared) {
-      const loading = await client.chat.postMessage({
-        token: process.env.SLACK_BOT_TOKEN,
-        channel: command.channel_id,
-        text: `Generating ${isWeekly ? "weekly" : "daily"} report...`,
-      });
+    try {
+      if (isShared) {
+        const loading = await client.chat.postMessage({
+          token: process.env.SLACK_BOT_TOKEN,
+          channel: command.channel_id,
+          text: `Generating ${isWeekly ? "weekly" : "daily"} report...`,
+        });
 
-      const { text } = await fetchAndFormat(queryCmd, label);
+        const { text } = await fetchAndFormat(queryCmd, label);
 
-      await client.chat.update({
-        token: process.env.SLACK_BOT_TOKEN,
-        channel: command.channel_id,
-        ts: loading.ts,
-        text,
-      });
-    } else {
-      await respond(`Generating ${isWeekly ? "weekly" : "daily"} report...`);
-      const { text } = await fetchAndFormat(queryCmd, label);
-      await respond({ text, replace_original: true });
+        await client.chat.update({
+          token: process.env.SLACK_BOT_TOKEN,
+          channel: command.channel_id,
+          ts: loading.ts,
+          text,
+        });
+      } else {
+        await respond(`Generating ${isWeekly ? "weekly" : "daily"} report...`);
+        const { text } = await fetchAndFormat(queryCmd, label);
+        await respond({ text, replace_original: true });
+      }
+    } catch (err) {
+      console.error(`/metrics command failed (${queryCmd}):`, err);
+      const errorMsg = `Sorry, the ${label.toLowerCase()} failed: ${err.message}`;
+      try {
+        await respond({ text: errorMsg, replace_original: true });
+      } catch (respondErr) {
+        console.error("Failed to send error response for /metrics:", respondErr.message);
+      }
     }
   });
 }

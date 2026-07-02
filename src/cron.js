@@ -26,7 +26,16 @@ function startCronJobs(app) {
       });
       console.log("Daily report sent!");
     } catch (err) {
-      console.error("Daily report cron failed:", err.message);
+      console.error("Daily report cron failed:", err);
+      try {
+        await app.client.chat.postMessage({
+          token: process.env.SLACK_BOT_TOKEN,
+          channel,
+          text: `⚠️ Daily report failed: ${err.message}`,
+        });
+      } catch (notifyErr) {
+        console.error("Failed to notify Slack about daily report failure:", notifyErr.message);
+      }
     }
   });
 
@@ -42,7 +51,16 @@ function startCronJobs(app) {
       });
       console.log("Weekly report sent!");
     } catch (err) {
-      console.error("Weekly report cron failed:", err.message);
+      console.error("Weekly report cron failed:", err);
+      try {
+        await app.client.chat.postMessage({
+          token: process.env.SLACK_BOT_TOKEN,
+          channel,
+          text: `⚠️ Weekly report failed: ${err.message}`,
+        });
+      } catch (notifyErr) {
+        console.error("Failed to notify Slack about weekly report failure:", notifyErr.message);
+      }
     }
   });
 

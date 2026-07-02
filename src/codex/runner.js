@@ -63,7 +63,7 @@ function runCodex(prompt) {
           fs.unlinkSync(promptFile);
         }
       } catch (e) {
-        // Ignore file cleanup errors
+        console.warn("Codex runner temp file cleanup failed:", e.message);
       }
 
       if (error) {
